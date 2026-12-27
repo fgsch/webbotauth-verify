@@ -1,0 +1,100 @@
+[
+  {
+    "name": "ed25519",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs"
+    },
+    "key_id": "poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U",
+    "signature_agent": "sig1=\"https://signature-agent.test\"",
+    "signature_input": "sig1=(\"@method\" \"@authority\" \"signature-agent\";key=\"sig1\");created=1735689600;expires=1735693200;keyid=\"poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+    "signature": "sig1=:zIsAln0yiF9rDobqjyAROrhDgz8oQIBab75tQnO0ui/Ci+KIdizIqysBTobyujR37m3dk4n1GyoSikXpJPD3Cg==:"
+  },
+  {
+    "name": "ed-inferred",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs"
+    },
+    "key_id": "poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U",
+    "signature_agent": "sig1=\"https://signature-agent.test\"",
+    "signature_input": "sig1=(\"@method\" \"@authority\" \"signature-agent\";key=\"sig1\");created=1735689600;expires=1735693200;keyid=\"poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U\";tag=\"web-bot-auth\"",
+    "signature": "sig1=:LUyy3JnFcg+UteliA9C325KKVM01gd0m6U57CqabRrR4jnpRvnNRYPEpxhVIEsFJCDbIUQT/cvWUeceItTRvBg==:"
+  },
+  {
+    "name": "query-agent",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs"
+    },
+    "key_id": "poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U",
+    "signature_agent": "sig1=\"https://signature-agent.test/?version=2\"",
+    "signature_input": "sig1=(\"@method\" \"@authority\" \"signature-agent\";key=\"sig1\");created=1735689600;expires=1735693200;keyid=\"poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+    "signature": "sig1=:pU24C4HPt/uoHVxXbC7KCub2J+NfXJA8xHCwJGAYTAnWAGu+n1d0YPNaQFtTunW6o+3oPdUDF6v5hR9v8BXzCw==:"
+  },
+  {
+    "name": "target-uri",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs"
+    },
+    "key_id": "poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U",
+    "signature_agent": "sig1=\"https://signature-agent.test\"",
+    "signature_input": "sig1=(\"@target-uri\" \"signature-agent\";key=\"sig1\");created=1735689600;expires=1735693200;keyid=\"poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+    "signature": "sig1=:/Lr7uqlP9qwZfkZSHR4wzML66GNm0LNY7u5hoLxvhdKs/DmIAp7uYWtUGiZUlC+W80lB3cf6eaDmbOaIWFC1CA==:"
+  },
+  {
+    "name": "covered-header",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs"
+    },
+    "key_id": "poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U",
+    "signature_agent": "sig1=\"https://signature-agent.test\"",
+    "signature_input": "sig1=(\"@authority\" \"signature-agent\";key=\"sig1\" \"x-test\");created=1735689600;expires=1735693200;keyid=\"poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+    "signature": "sig1=:GNAeSSzAmOK+NQZrXvODlRnFrf61YVkjmu/5JZiUFWTiF9IdFOPC85KfzLL394Gn9B1hUmwJafktOq0p//FLDw==:"
+  },
+  {
+    "name": "metadata",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs"
+    },
+    "key_id": "poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U",
+    "signature_agent": "sig1=\"https://signature-agent.test\"",
+    "signature_input": "sig1=(\"@method\" \"@authority\" \"signature-agent\";key=\"sig1\");created=1735689600;expires=1735693200;keyid=\"poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U\";alg=\"ed25519\";tag=\"web-bot-auth\";nonce=\"opaque nonce\";custom=\"retained\"",
+    "signature": "sig1=:UhPk77tPbG2Ad20eE0MtQG335PeUQ1ObE4Wb4xEYJwmapEd/NXknZDTlH1I+VgT0vomO37jP2fbRxExqTVl7Ag==:"
+  },
+  {
+    "name": "opaque-kid",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "kid": "tEsT01",
+      "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+    },
+    "key_id": "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
+    "signature_agent": "g=\"https://signature-agent.test\"",
+    "signature_input": "g=(\"@authority\" \"signature-agent\";key=\"g\");created=1735689600;expires=1735693200;keyid=\"tEsT01\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+    "signature": "g=:U8k9l8WilSI/WT/sgC13W5bUInZG/4XeUVVs1sgH9ajtoRFMomEaZnzbV8mB7ACcbvrn5lMZcf/XXDC8zfAIBQ==:"
+  },
+  {
+    "name": "unquoted-agent",
+    "jwk": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+    },
+    "key_id": "kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k",
+    "signature_agent": "https://signature-agent.test",
+    "signature_input": "sig1=(\"@authority\" \"signature-agent\");created=1735689600;expires=1735693200;keyid=\"kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k\";alg=\"ed25519\";tag=\"web-bot-auth\"",
+    "signature": "sig1=:ZekM4TX7moyVi8vT1QSAcTsCEv28wxOT2e1tfBd58w4c+i9fyCMXAJXDEDwWB+jzKbXam326HXPN5aLKOeCYDA==:",
+    "legacy": true
+  }
+]

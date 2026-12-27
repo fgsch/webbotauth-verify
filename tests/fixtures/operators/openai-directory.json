@@ -1,0 +1,42 @@
+{
+  "keys": [
+    {
+      "crv": "Ed25519",
+      "kty": "OKP",
+      "x": "P_1c4SX6fCavDcq6FRegWcVvaOKsp_aXHPEN1FcKDIA",
+      "kid": "ArwjqcCqtA5oxEWkzXGC-To_0A9whHmajCHtfe8I9aY",
+      "use": "sig",
+      "nbf": 1735689600,
+      "exp": 1799078295
+    },
+    {
+      "crv": "Ed25519",
+      "kty": "OKP",
+      "x": "sVYKpYWYe9vGOwlhW8XDSoCBPf_chu_tq_35-Y7nxPw",
+      "kid": "J5EZwwTyh_rX-pCVCtyraOT-v6XlMGBPhNEuK0dM-4o",
+      "use": "sig",
+      "nbf": 1798418335,
+      "exp": 1799195935
+    },
+    {
+      "crv": "Ed25519",
+      "kty": "OKP",
+      "x": "xCN4xiUhhoEUpx_qFixa4_ps5bCD4_-eBYSn3ffrnWU",
+      "kid": "ZRpkVh0V3_30H7hfHzva1f5K-naZxeA02VkJQxGYLNI",
+      "use": "sig",
+      "nbf": 1798158897,
+      "exp": 1798936497
+    },
+    {
+      "crv": "Ed25519",
+      "kty": "OKP",
+      "x": "BWsJXlXVA_0RahT9_wgIJkv_U4kBpzC8BAhRtGzeuFs",
+      "kid": "4ekX0Sa3ngUdoe11yBGdHC5ERTRSANHlfu8tRajd-Ds",
+      "use": "sig",
+      "nbf": 1797899269,
+      "exp": 1798676869
+    }
+  ],
+  "signature_agent": "https://chatgpt.com",
+  "purpose": "ai"
+}
