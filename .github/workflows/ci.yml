@@ -48,13 +48,10 @@ jobs:
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           lycheeVersion: v0.25.0
-          # The project badges and their destinations are not live before publication.
           args: >-
             --no-progress --include-fragments --exclude-all-private
             --max-retries 2 --retry-wait-time 2
             --exclude-path '(^|/)target/'
-            --exclude '^https://github\.com/fgsch/webbotauth-verify/actions/workflows/ci\.yml'
-            --exclude '^https://(crates\.io/crates|docs\.rs)/webbotauth-verify/?$'
             --default-extension md '**/*.md' 'src/**/*.rs' LICENSE
 
   test:
