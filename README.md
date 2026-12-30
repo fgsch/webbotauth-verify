@@ -90,8 +90,6 @@ cargo install cargo-llvm-cov --locked
 make check
 ```
 
-Use `rustup` to install the toolchain pinned by the `msrv` target in `Makefile`, then run `make msrv`. This checks all targets with locked dependencies, with and without `ml-dsa`. It is not part of `make check`.
-
 `make coverage` and `make coverage-html` use the same coverage prerequisites. Optional dependency-checking targets require their own tools:
 
 ```sh

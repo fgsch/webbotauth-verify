@@ -30,6 +30,8 @@ jobs:
         run: make format-check
       - name: Run Clippy
         run: make lint
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli@0.50.1 --disable MD013 -- "*.md"
       - name: Build documentation
         env:
           RUSTDOCFLAGS: -D warnings
@@ -68,7 +70,7 @@ jobs:
             rust: stable
           - os: windows-latest
             rust: stable
-          # Keep this version in sync with the Makefile's msrv target.
+          # Keep this version in sync with Cargo.toml's rust-version.
           - os: ubuntu-latest
             rust: '1.95.0'
     env:
