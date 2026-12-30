@@ -60,9 +60,10 @@ impl VerifyOptions {
     /// Supported String `alg` values are `"ed25519"` and, with the `ml-dsa`
     /// feature, `"ml-dsa-44"`. Other Strings (including JOSE spellings) are
     /// skipped. An absent `alg` leaves the algorithm to the resolved key; a
-    /// non-String `alg` consumes a slot and fails validation. Any retained
-    /// candidate consumes a slot even if rejected before key lookup or
-    /// cryptography. Later eligible entries beyond the limit are ignored.
+    /// non-String `alg` consumes a slot and fails validation. Every retained
+    /// candidate consumes a slot, even if its key is unknown. An unknown key
+    /// does not spend a verification attempt, but a valid signature beyond
+    /// the candidate limit is never tried.
     ///
     /// The default is eight. This bounds key lookups but not Structured Fields
     /// parsing. [`Self::max_verifications`] can stop the scan sooner.
@@ -189,6 +190,7 @@ impl VerifyOptions {
 /// parameter-free HTTPS String Item. The legacy form is a parameter-free
 /// quoted HTTPS URL, which the candidate covers as plain `"signature-agent"`.
 /// An opening quote selects the legacy parser; an unquoted URL is not valid.
+/// Dictionary members not covered by any signature are ignored.
 /// Both forms require unparameterized `@authority` or `@target-uri`.
 ///
 /// This verifier does not support intermediary relabeling of dictionary-form
@@ -440,9 +442,9 @@ fn prepare_candidate<'a, 'k>(
         _ => return Err(SignatureError::MissingSignature),
     };
     let metadata = Metadata::parse(input, now, options)?;
-    let normalized = shared.agent.identifier(label)?;
     let covered = message::components(input)?;
     require_profile_coverage(label, &covered, shared.agent.is_legacy())?;
+    let normalized = shared.agent.identifier(label)?;
 
     let signature_len = signature_bytes.len();
     let valid_len = match metadata.algorithm {
