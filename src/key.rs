@@ -154,11 +154,10 @@ fn error(message: impl Into<String>) -> KeyError {
 /// withdrawal. When parsing a directory, validate the JWK metadata and
 /// decode the raw public key from `x` for Ed25519 or `pub` for ML-DSA-44.
 /// Apply response-size, key-count, and network safeguards from the
-/// [Web Bot Auth draft](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#section-6.7).
-/// Do not automatically follow redirects when fetching a directory
-/// ([Web Bot Auth draft §5.5](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#section-5.5)).
+/// [Web Bot Auth draft](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#ssrf).
+/// Do not automatically follow redirects when [fetching a directory](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#key-distribution-and-discovery).
 /// To attribute a request to an agent URL using redistributed keys, you
-/// must validate an unexpired [directory-response proof](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#section-5.5.3)
+/// must validate an unexpired [directory-response proof](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#redistributed-key-material)
 /// for the key. The crate does not check that proof.
 ///
 /// Use the query-free URL returned by [`agent_identifier`] for both directory
