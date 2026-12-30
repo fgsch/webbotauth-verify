@@ -336,13 +336,18 @@ impl<'de> EntryVisitor<'de> for SignatureEntry<'_, 'de> {
     }
 
     fn inner_list(self) -> impl InnerListVisitor<'de> {
-        collect::inner_list(move |input| {
-            if self.is_input && !is_candidate(&input) {
-                self.skipped_labels.insert(self.label);
-            } else {
+        if !self.is_input {
+            // Keep the Signature label for matching, but only an Item can verify.
+            self.insert(InnerList::default());
+            return None;
+        }
+        Some(collect::signature_input(move |input| {
+            if is_candidate(&input) {
                 self.insert(input);
+            } else {
+                self.skipped_labels.insert(self.label);
             }
-        })
+        }))
     }
 }
 
@@ -385,8 +390,7 @@ pub(crate) fn name_filter<'a>(mut names: impl Iterator<Item = &'a str>) -> impl 
     }
 }
 
-// Parse small dictionaries eagerly to avoid building a key filter. For larger
-// ones, retain only selected members to save allocations.
+// Parse small dictionaries eagerly to avoid building a key filter.
 const MAX_EAGER_DICTIONARY_BYTES: usize = 512;
 
 #[inline]
@@ -397,7 +401,7 @@ pub(crate) fn parse_dictionary<'key, I: Iterator<Item = &'key str>>(
 ) -> Result<Dictionary, sfv::Error> {
     let parser = Parser::new(value).with_version(version);
     if value.len() <= MAX_EAGER_DICTIONARY_BYTES {
-        parser.parse()
+        collect::selected_dictionary(parser, |_| true)
     } else {
         collect::selected_dictionary(parser, name_filter(keys()))
     }

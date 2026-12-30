@@ -112,8 +112,7 @@ const TEST_KEYS: [&str; 10] = [
     "7Bcrk61eVjv0kyxw4SRQNMNUZ-8u_U1k6_gZaDRn4r8",
     "Dx0SdJQ7kUFYiRUuiT2A6TJ1ofwLZf1xtLDdoQrX13I",
     "38lCXk-Wj38MKfAlnPX5rtaFHCu0rYv7hgz-4KskgpI",
-    // The fixtures were re-signed with RFC keys. Keep blocking the original
-    // public keys because their private keys are publicly derivable.
+    // Anyone can derive the private keys for these fixtures.
     "dd74n77BoDHUxHoSeTINsiV0Xvf6FA2rZr_UWws2XtY", // Former opaque-kid fixture.
     "g-gwv2SP31OYIm8voWC2axA0sANkNQpRoPWeT_09hOs", // Former path/query and digest fixtures.
 ];
@@ -241,7 +240,7 @@ impl Key {
         if !options.allow_test_keys && TEST_KEYS.iter().any(|key| key.as_bytes() == x) {
             return Err(error("x: published test key"));
         }
-        // Feed the exact RFC 7638 lexical member stream without a JSON allocation.
+        // RFC 7638 requires this member order and no whitespace.
         let mut hash = Sha256::new();
         hash.update(b"{\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"");
         hash.update(x);
