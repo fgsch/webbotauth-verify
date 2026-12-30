@@ -689,6 +689,16 @@ fn matching_signature_must_be_a_parameter_free_byte_sequence() {
         v.signature = value.into();
         failure(&v, &[key(&v)], NOW, SignatureError::MissingSignature);
     }
+
+    let mut v = original;
+    v.signature = "sig1=(:AA==:;bad=:!:)".into();
+    assert!(matches!(
+        check_source(&v, &NoLookup),
+        Err(VerifyError::MalformedHeader {
+            header: "Signature",
+            ..
+        })
+    ));
 }
 
 #[test]
@@ -948,7 +958,7 @@ fn ml_dsa_44_requests_verify_with_explicit_and_inferred_algorithms() {
         assert!(matches!(failure.error, SignatureError::InvalidSignature));
 
         let mut signature = signature_bytes(&v);
-        signature[0] ^= 1; // Change a bit in the challenge.
+        signature[0] ^= 1; // Corrupt the challenge.
         v.signature = format!("pq=:{}:", STANDARD.encode(signature));
         let failure = only_failure(check(&v, &keys, "GET", TARGET, NOW));
         assert_eq!(failure.label, "pq");
@@ -1466,6 +1476,31 @@ fn unknown_metadata_does_not_prevent_verification() {
 }
 
 #[test]
+fn non_string_components_preserve_errors_and_candidate_selection() {
+    let mut v = vector("ed25519");
+    v.signature_input = v.signature_input.replacen('(', "(42;flag=?1 0 ", 1);
+    assert!(matches!(
+        only_failure(check_source(&v, &NoLookup)).error,
+        SignatureError::Component { identifier, .. } if identifier == "42;flag"
+    ));
+
+    v.signature_input.push_str(r#";tag="other""#);
+    assert!(matches!(
+        check_source(&v, &NoLookup),
+        Err(VerifyError::NoApplicableSignature)
+    ));
+
+    v.signature_input = v.signature_input.replacen(" 0 ", " 0;bad=:!: ", 1);
+    assert!(matches!(
+        check_source(&v, &NoLookup),
+        Err(VerifyError::MalformedHeader {
+            header: "Signature-Input",
+            ..
+        })
+    ));
+}
+
+#[test]
 fn unsupported_component_classes_fail_before_cryptography() {
     let original = vector("ed25519");
     for component in [
@@ -1550,6 +1585,13 @@ fn own_agent_dictionary_and_key_parameters_use_last_occurrence() {
         original.signature_agent
     );
     failure(&v, &[key(&v)], NOW, SignatureError::InvalidSignature);
+    for count in [1, 300] {
+        let list = format!("sig1=({});flag", "1 ".repeat(count));
+        v.signature_agent = format!("{list}, {}", original.signature_agent);
+        check(&v, &[key(&v)], "GET", TARGET, NOW).unwrap();
+        v.signature_agent = format!("{}, {list}", original.signature_agent);
+        failure(&v, &[key(&v)], NOW, SignatureError::InvalidAgent);
+    }
     v = original.clone();
     v.signature_input = v
         .signature_input

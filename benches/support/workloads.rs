@@ -221,6 +221,36 @@ fn component_lists(visit: &mut Visit<'_>, signed: &SignatureFields) {
         });
         visit(&format!("components/unknown_key/{count}"), &workload);
     }
+
+    let (label, signature, input, agent) = signed.candidate();
+    let (covered, params) = input.split_once(");").unwrap();
+    let covered = covered.strip_prefix('(').unwrap();
+    let mut rejected = |case: &str, count: usize, input: &str, expected: &str| {
+        let mut fields = SignatureFields::default();
+        fields.push(label, signature, input, Some(agent));
+        let headers = fields.headers(&[]);
+        let workload = Workload::appendix(&headers, None);
+        workload.expect_failures(workload.options, 1, |_, failure| {
+            assert!(matches!(
+                &failure.error,
+                SignatureError::Component { identifier, .. } if identifier == expected
+            ));
+        });
+        visit(&format!("components/{case}/{count}"), &workload);
+    };
+    for count in [16, 4096] {
+        let input = format!("({}0);{params}", "0 ".repeat(count - 1));
+        rejected("invalid_first", count, &input, "0");
+
+        // Unlike a non-String, an unsupported String leaves the full list intact.
+        let first = r#""@unknown""#;
+        let mut input = format!("({first} {covered}");
+        for index in 3..count {
+            write!(input, " \"x-aux-{index}\"").unwrap();
+        }
+        write!(input, ");{params}").unwrap();
+        rejected("unsupported_first", count, &input, first);
+    }
 }
 
 fn base_fallback(visit: &mut Visit<'_>, signed: &SignatureFields, key: &Key) {
@@ -304,6 +334,8 @@ fn query_parameters(visit: &mut Visit<'_>, case: &SignedRequest, key: &Key) {
         ("0", "other", 0),
         ("256", "other", 256),
         ("encoded_names/256", "other%20", 256),
+        ("plus_names/256", "other+", 256),
+        ("escaped_unreserved_names/256", "oth%65r", 256),
     ] {
         let mut uri = case.uri.clone();
         for i in 0..extra {

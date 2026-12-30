@@ -53,8 +53,6 @@ fn fixture(name: &str) -> (Key, Case) {
 
 // Signatures were generated independently with Node.js crypto and the
 // RFC 9421 B.1.4 Ed25519 test key.
-// Only public material and immutable wire inputs are retained; no runtime signer
-// or implementation signature-base builder participates in these tests.
 // The *_without_target_uri cases use a literal base:
 // authority example.com, agent "https://agent.test", method get,
 // path /a/../%2f, query ?b=2&a=%2f, scheme https, then @signature-params.
@@ -126,6 +124,7 @@ fn query_parameters_authenticate_only_unique_selected_values() {
     for uri in [
         case.uri.as_str(),
         "https://example.com/?ignore=b&empty%20value&%71=x%20y%2B%c3%a9%21%7e%2a&ignore=c",
+        "https://example.com/?a+b=1&empty+value=&oth%65r=2&%71=x+y%2B%C3%A9%21~*&z+w=3",
     ] {
         let result = check(uri, covered).unwrap();
         assert_eq!(
@@ -182,6 +181,21 @@ fn query_parameters_authenticate_only_unique_selected_values() {
 }
 
 #[test]
+fn equivalent_encodings_make_a_selected_query_name_ambiguous() {
+    let (key, mut case) = fixture("query_parameters");
+    case.uri.push_str("&other+name=1&empty%20value=2");
+    let headers: Vec<_> = case.headers().collect();
+    let request = Request::new(&case.method, &case.uri, &headers);
+    let failure = only_failure(common::verify_default(request, &[key], 150));
+    assert!(matches!(
+        failure.error,
+        SignatureError::Component { identifier, reason }
+            if identifier == r#""@query-param";name="empty%20value""#
+                && reason.contains("more than once")
+    ));
+}
+
+#[test]
 fn query_selection_keeps_names_needed_by_later_candidates() {
     let (key, mut case) = fixture("query_parameters");
     for (name, value) in &mut case.headers {
@@ -219,7 +233,6 @@ fn repeated_fields_are_signed_in_wire_order_at_the_normalized_limit() {
         .iter_mut()
         .find(|(name, _)| name == "X-Test")
         .unwrap();
-    // This equivalent representation reuses the independently signed fixture.
     // Interior folds become a space; folds at either edge disappear.
     *value = " \t\r\n\t\r\n alpha \t\r\n\t beta \r\n\t\r\n\t".into();
     let mut headers: Vec<_> = case.headers().collect();
@@ -332,7 +345,7 @@ fn digest_dictionary_selection_authenticates_and_meters_only_selected_values() {
         .strip_prefix("  sha-256=:AA==:, ignored=:AQ==:, \r\n\t")
         .unwrap();
     // Type checks apply only to the selected member's final value.
-    let changed = format!("sha-256=5, ignored=?1, {signed_member}");
+    let changed = format!("sha-256=5, sha-256=(1 2);flag, ignored=?1, {signed_member}");
     headers[first].1 = changed.as_bytes();
     verify_at_limit(&headers, covered).unwrap();
 

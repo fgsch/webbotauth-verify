@@ -81,8 +81,9 @@ impl Component<'_> {
 const MAX_LINEAR_COMPONENTS: usize = 8;
 
 pub(crate) fn components(input: &InnerList) -> Result<Vec<Component<'_>>, SignatureError> {
-    let mut components: Vec<Component<'_>> = Vec::with_capacity(input.items.len());
-    let mut seen = (input.items.len() > MAX_LINEAR_COMPONENTS).then(HashSet::new);
+    let count = input.items.len();
+    let mut components: Vec<Component<'_>> = Vec::with_capacity(count.min(MAX_LINEAR_COMPONENTS));
+    let mut seen = (count > MAX_LINEAR_COMPONENTS).then(HashSet::new);
     for item in &input.items {
         let name = item
             .bare_item
@@ -182,7 +183,7 @@ impl SignatureBase<'_> {
         let (_, value) = form_urlencoded::parse(suffix.as_bytes())
             .next()
             .unwrap_or_default();
-        for part in query_parts(&value) {
+        for part in query_parts(value.as_bytes()) {
             self.write(part.as_bytes())?;
         }
         Ok(())
@@ -196,59 +197,76 @@ impl fmt::Write for SignatureBase<'_> {
 }
 
 // RFC 9421 §2.2.8 emits %20 rather than '+' for decoded spaces.
-fn query_parts(value: &str) -> impl Iterator<Item = &str> {
-    form_urlencoded::byte_serialize(value.as_bytes())
-        .map(|part| if part == "+" { "%20" } else { part })
+fn query_parts(value: &[u8]) -> impl Iterator<Item = &str> {
+    form_urlencoded::byte_serialize(value).map(|part| if part == "+" { "%20" } else { part })
 }
 
 fn unescaped_query_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'*' | b'-' | b'.' | b'_')
 }
 
-// Only necessary, uppercase ASCII escapes can pass through unchanged.
-// Leave UTF-8 validation and replacement to the form parser.
-fn canonical_ascii_name(mut name: &str) -> bool {
-    while let Some(offset) = name.bytes().position(|byte| !unescaped_query_byte(byte)) {
-        let rest = &name[offset..];
-        if !matches!(
-            rest.as_bytes(),
-            [b'%', b'0'..=b'7', b'0'..=b'9' | b'A'..=b'F', ..]
-        ) || u8::from_str_radix(&rest[1..3], 16).is_ok_and(unescaped_query_byte)
-        {
-            return false;
+// None means the original name is already canonical.
+fn normalized_query_name<'s>(raw: &str, scratch: &'s mut String) -> Option<&'s str> {
+    scratch.clear();
+    let mut start = 0;
+    let mut i = 0;
+    while i < raw.len() {
+        let byte = raw.as_bytes()[i];
+        if unescaped_query_byte(byte) {
+            i += 1;
+            continue;
         }
-        name = &rest[3..];
+        let (decoded, width) = match &raw.as_bytes()[i..] {
+            [b'%', b'0'..=b'7', low, ..] if low.is_ascii_hexdigit() => {
+                let decoded = u8::from_str_radix(&raw[i + 1..i + 3], 16).unwrap();
+                if !low.is_ascii_lowercase() && !unescaped_query_byte(decoded) {
+                    i += 3;
+                    continue;
+                }
+                (decoded, 3)
+            }
+            [b'%', ..] => {
+                // Leave malformed escapes and UTF-8 replacement to the form parser.
+                scratch.push_str(&raw[start..i]);
+                let (name, _) = form_urlencoded::parse(&raw.as_bytes()[i..]).next().unwrap();
+                scratch.extend(query_parts(name.as_bytes()));
+                return Some(scratch);
+            }
+            [b'+', ..] => (b' ', 1),
+            _ => (byte, 1),
+        };
+        scratch.push_str(&raw[start..i]);
+        scratch.extend(query_parts(&[decoded]));
+        i += width;
+        start = i;
     }
-    true
-}
-
-fn query_name(raw: &str) -> Cow<'_, str> {
-    if canonical_ascii_name(raw) {
-        return Cow::Borrowed(raw);
+    if start == 0 {
+        return None;
     }
-    let (name, _) = form_urlencoded::parse(raw.as_bytes())
-        .next()
-        .expect("noncanonical name is nonempty");
-    if name.bytes().all(unescaped_query_byte) {
-        name
-    } else {
-        Cow::Owned(query_parts(&name).collect())
-    }
+    scratch.push_str(&raw[start..]);
+    Some(scratch)
 }
 
 fn parse_query(query: &str, retain: impl Fn(&str) -> bool) -> QueryParameters<'_> {
     let mut parameters = HashMap::new();
+    let mut scratch = String::new();
     // The stored @query value always starts with '?'.
     for pair in query[1..].split('&').filter(|pair| !pair.is_empty()) {
         let (name, suffix) = pair.split_at(pair.find('=').unwrap_or(pair.len()));
-        let name = query_name(name);
-        if !retain(&name) {
+        let normalized = normalized_query_name(name, &mut scratch);
+        let canonical = normalized.unwrap_or(name);
+        if !retain(canonical) {
             continue;
         }
-        parameters
-            .entry(name)
-            .and_modify(|value| *value = None)
-            .or_insert(Some(suffix));
+        if let Some(previous) = parameters.get_mut(canonical) {
+            *previous = None;
+        } else {
+            let key = match normalized {
+                Some(normalized) => Cow::Owned(normalized.to_owned()),
+                None => Cow::Borrowed(name),
+            };
+            parameters.insert(key, Some(suffix));
+        }
     }
     parameters
 }
@@ -308,7 +326,7 @@ impl<'a> Message<'a> {
                 "target URI must be absolute HTTP(S), have a host, and have no userinfo".into(),
             ));
         }
-        // RFC 9110 section 4.2.3 would decode these for @authority; real hosts never use them.
+        // Percent-encoded hosts would require normalization for @authority (RFC 9110 §4.2.3).
         if origin
             .authority_components()
             .is_some_and(|authority| authority.host().contains('%'))
@@ -579,6 +597,7 @@ mod tests {
 
     #[test]
     fn query_names_normalize_escapes_and_form_spaces() {
+        let mut scratch = String::new();
         for (raw, expected) in [
             ("", ""),
             ("a%20b%2Bc", "a%20b%2Bc"),
@@ -589,7 +608,31 @@ mod tests {
             ("x%2", "x%252"),
             ("x%GG", "x%25GG"),
         ] {
-            assert_eq!(query_name(raw), expected, "{raw}");
+            let name = normalized_query_name(raw, &mut scratch).unwrap_or(raw);
+            assert_eq!(name, expected, "{raw}");
+        }
+    }
+
+    #[test]
+    fn query_names_match_form_decoding_and_reencoding() {
+        let mut scratch = String::new();
+        let mut check = |raw: &str| {
+            let (decoded, _) = form_urlencoded::parse(raw.as_bytes()).next().unwrap();
+            let expected = form_urlencoded::byte_serialize(decoded.as_bytes())
+                .collect::<String>()
+                .replace('+', "%20");
+            let actual = normalized_query_name(raw, &mut scratch).unwrap_or(raw);
+            assert_eq!(actual, expected, "{raw}");
+        };
+        for byte in 0..=u8::MAX {
+            check(&format!("a%{byte:02X}b"));
+            check(&format!("+%2B%{byte:02x}%41~"));
+            if byte.is_ascii_graphic() && !matches!(byte, b'&' | b'=' | b'#') {
+                check(&format!("x{}y", char::from(byte)));
+            }
+        }
+        for raw in ["%+1", "a+%2", "%41%GG", "%%20", "a+%c3%a9", "%7e%E2%82%41"] {
+            check(raw);
         }
     }
 

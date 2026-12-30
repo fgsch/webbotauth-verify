@@ -108,9 +108,9 @@ impl VerifyOptions {
 
     /// Rejects a candidate with [`SignatureError::LifetimeTooLong`] when
     /// `expires - created` exceeds this many seconds. There is no limit by
-    /// default: the draft (§5.2) only *recommends* `expires` be no more than
-    /// 24 hours after `created`, and the maximum age already bounds replay
-    /// from `created`.
+    /// default. The [Web Bot Auth draft](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#generating-http-message-signature)
+    /// only *recommends* that `expires` be no more than 24 hours after
+    /// `created`, and the maximum age already bounds replay from `created`.
     pub fn max_lifetime(mut self, seconds: u32) -> Self {
         self.max_lifetime = Some(seconds);
         self

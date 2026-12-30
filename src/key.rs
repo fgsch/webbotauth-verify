@@ -112,8 +112,7 @@ const TEST_KEYS: [&str; 10] = [
     "7Bcrk61eVjv0kyxw4SRQNMNUZ-8u_U1k6_gZaDRn4r8",
     "Dx0SdJQ7kUFYiRUuiT2A6TJ1ofwLZf1xtLDdoQrX13I",
     "38lCXk-Wj38MKfAlnPX5rtaFHCu0rYv7hgz-4KskgpI",
-    // The fixtures were re-signed with RFC keys. Keep blocking the original
-    // public keys because their private keys are publicly derivable.
+    // Anyone can derive the private keys for these fixtures.
     "dd74n77BoDHUxHoSeTINsiV0Xvf6FA2rZr_UWws2XtY", // Former opaque-kid fixture.
     "g-gwv2SP31OYIm8voWC2axA0sANkNQpRoPWeT_09hOs", // Former path/query and digest fixtures.
 ];
@@ -155,11 +154,10 @@ fn error(message: impl Into<String>) -> KeyError {
 /// withdrawal. When parsing a directory, validate the JWK metadata and
 /// decode the raw public key from `x` for Ed25519 or `pub` for ML-DSA-44.
 /// Apply response-size, key-count, and network safeguards from the
-/// [Web Bot Auth draft](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#section-6.7).
-/// Do not automatically follow redirects when fetching a directory
-/// ([Web Bot Auth draft §5.5](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#section-5.5)).
+/// [Web Bot Auth draft](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#ssrf).
+/// Do not automatically follow redirects when [fetching a directory](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#key-distribution-and-discovery).
 /// To attribute a request to an agent URL using redistributed keys, you
-/// must validate an unexpired [directory-response proof](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#section-5.5.3)
+/// must validate an unexpired [directory-response proof](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#redistributed-key-material)
 /// for the key. The crate does not check that proof.
 ///
 /// Use the query-free URL returned by [`agent_identifier`] for both directory
@@ -241,7 +239,7 @@ impl Key {
         if !options.allow_test_keys && TEST_KEYS.iter().any(|key| key.as_bytes() == x) {
             return Err(error("x: published test key"));
         }
-        // Feed the exact RFC 7638 lexical member stream without a JSON allocation.
+        // RFC 7638 requires this member order and no whitespace.
         let mut hash = Sha256::new();
         hash.update(b"{\"crv\":\"Ed25519\",\"kty\":\"OKP\",\"x\":\"");
         hash.update(x);

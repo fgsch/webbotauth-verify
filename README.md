@@ -72,7 +72,7 @@ On success, `authenticate` returns a `VerifiedSignature`. Its `agent_url` field 
 
 **A verified agent URL is not authorization, body validation, or replay protection.**
 
-A signature that covers only `@authority` and `Signature-Agent` can be replayed against that authority with any method, path, or body while the signature remains valid ([Web Bot Auth draft §5.2](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#section-5.2)).
+A signature that covers only `@authority` and `Signature-Agent` can be replayed against that authority with any method, path, or body while the signature remains valid ([Web Bot Auth draft](https://webbotauth.github.io/draft-ietf-webbotauth-httpsig-protocol/draft-ietf-webbotauth-httpsig-protocol.html#generating-http-message-signature)).
 
 `VerifiedSignature::nonce` contains the signed nonce, if present. The caller is responsible for detecting reuse.
 

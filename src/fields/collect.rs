@@ -57,25 +57,32 @@ impl<'de> EntryVisitor<'de> for SelectedEntry<'_, 'de> {
     }
 
     fn inner_list(self) -> impl InnerListVisitor<'de> {
-        inner_list(|list| self.insert(list))
+        // An invalid last occurrence must still replace an earlier Item.
+        self.insert(InnerList::default());
+        sfv::visitor::Ignored
     }
 }
 
-pub(super) fn inner_list<'de>(store: impl FnOnce(InnerList)) -> impl InnerListVisitor<'de> {
-    CollectInnerList {
+pub(super) fn signature_input<'de>(store: impl FnOnce(InnerList)) -> impl InnerListVisitor<'de> {
+    CollectSignatureInput {
         items: Vec::new(),
         store,
     }
 }
 
-struct CollectInnerList<F> {
+struct CollectSignatureInput<F> {
     items: Vec<Item>,
     store: F,
 }
 
-impl<'de, F: FnOnce(InnerList)> InnerListVisitor<'de> for CollectInnerList<F> {
+impl<'de, F: FnOnce(InnerList)> InnerListVisitor<'de> for CollectSignatureInput<F> {
     fn item(&mut self) -> impl ItemVisitor<'de> {
-        item(|item| self.items.push(item))
+        // Keep the first non-String for its component error. sfv still validates
+        // the rest of the list and visits the signature parameters in finish.
+        if let Some(last) = self.items.last() {
+            last.bare_item.as_string()?;
+        }
+        Some(item(|item| self.items.push(item)))
     }
 
     fn finish(self) -> impl ParameterVisitor<'de> {
