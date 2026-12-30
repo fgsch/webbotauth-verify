@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help check format format-check lint test bench bench-allocations msrv coverage coverage-html audit outdated clean
+.PHONY: help check format format-check lint test bench bench-allocations coverage coverage-html audit outdated clean
 
 help: ## Show available targets
 	@awk 'BEGIN { FS = ":.*## " } \
@@ -30,11 +30,6 @@ bench: ## Run timing benchmarks, ML-DSA-44 included
 
 bench-allocations: ## Report allocation counts and peak live heap for benchmark requests
 	cargo bench --locked --bench verify_allocations
-
-# Keep the toolchain in sync with Cargo.toml's rust-version.
-msrv: ## Check all targets on the minimum supported Rust version
-	cargo +1.95.0 check --locked --all-targets
-	cargo +1.95.0 check --locked --all-targets --features ml-dsa
 
 coverage: ## Generate coverage summary (requires cargo-llvm-cov and llvm-tools-preview)
 	cargo llvm-cov --locked
