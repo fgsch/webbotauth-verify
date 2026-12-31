@@ -179,12 +179,17 @@ pub(crate) fn each_case(mut visit: impl FnMut(&str, &Workload<'_>)) {
 
 fn input_candidates(visit: &mut Visit<'_>, signed: &SignatureFields, key: &Key) {
     let (label, signature, input, agent) = signed.candidate();
-    let other = input.replace(r#"tag="web-bot-auth""#, r#"tag="other""#);
+    let prefix = input.strip_suffix(r#";tag="web-bot-auth""#).unwrap();
+    let [other, extra, two_extra, three_extra] = ["", ";ext", ";ext;ext2", ";ext;ext2;ext3"]
+        .map(|params| format!(r#"{prefix}{params};tag="other""#));
     for (name, leading, ignored, count) in [
         ("capped", false, input, 160),
         ("other_tag", true, other.as_str(), 1),
         ("other_tag", true, other.as_str(), 8),
         ("other_tag", true, other.as_str(), 160),
+        ("other_tag_extra_param", true, extra.as_str(), 160),
+        ("other_tag_2_extra_params", true, two_extra.as_str(), 160),
+        ("other_tag_3_extra_params", true, three_extra.as_str(), 160),
     ] {
         let mut fields = SignatureFields::default();
         if !leading {
