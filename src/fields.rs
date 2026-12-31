@@ -482,15 +482,11 @@ impl SharedFields {
             }
         } else {
             let dictionary = parse_dictionary(&agent, Version::Rfc9651, || {
-                inputs.iter().flat_map(|(label, entry)| {
+                inputs.values().flat_map(|entry| {
                     let ListEntry::InnerList(input) = entry else {
                         unreachable!("only candidate inputs are retained");
                     };
-                    let own = label.as_str();
-                    std::iter::once(own).chain(
-                        component_selectors(input, "signature-agent")
-                            .filter(move |&key| key != own),
-                    )
+                    component_selectors(input, "signature-agent")
                 })
             });
             AgentField::Dictionary(

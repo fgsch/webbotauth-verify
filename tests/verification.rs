@@ -791,6 +791,23 @@ fn profile_requires_origin_and_own_agent_member_coverage() {
 }
 
 #[test]
+fn uncovered_agent_members_cannot_change_a_missing_coverage_error() {
+    let mut v = vector("ed25519");
+    let (_, params) = v.signature_input.split_once(')').unwrap();
+    v.signature_input = format!(r#"sig1=("@authority"){params}"#);
+    for size in [0, 1024] {
+        let padding = "x".repeat(size);
+        for extra in ["", r#", sig1="https://agent.test""#, ", sig1=42"] {
+            v.signature_agent = format!(r#"spare="https://other.test/{padding}"{extra}"#);
+            assert!(matches!(
+                only_failure(check_source(&v, &NoLookup)).error,
+                SignatureError::MissingRequiredCoverage
+            ));
+        }
+    }
+}
+
+#[test]
 fn named_agent_coverage_rejects_invalid_members_after_last_wins() {
     let mut v = vector("ed25519");
     let keys = [key(&v)];
@@ -1077,6 +1094,72 @@ fn wrong_sized_ed25519_signatures_fail_before_key_lookup_and_coverage() {
         failure(&v, &[], NOW, SignatureError::InvalidSignature);
         failure_with(&v, NOW, &limit, SignatureError::InvalidSignature);
     }
+}
+
+#[test]
+fn uncovered_agent_members_do_not_change_key_lookup_or_coverage() {
+    struct CountingSource {
+        key: Key,
+        lookups: std::cell::Cell<usize>,
+    }
+
+    impl KeySource for CountingSource {
+        fn resolve(&self, agent_url: &str, key_id: &str) -> Result<&Key, SignatureError> {
+            assert_eq!(agent_url, "https://signature-agent.test/");
+            assert_eq!(key_id, self.key.key_id());
+            self.lookups.set(self.lookups.get() + 1);
+            Ok(&self.key)
+        }
+    }
+
+    let mut v = vector("ed25519");
+    let source = CountingSource {
+        key: key(&v),
+        lookups: std::cell::Cell::new(0),
+    };
+    let check_once = |v: &Vector| {
+        let verified = check_source(v, &source).unwrap();
+        assert_eq!(source.lookups.take(), 1);
+        verified
+    };
+    let original = check_once(&v);
+    let signed = v.signature_agent;
+    for size in [0, 1024] {
+        let padding = "x".repeat(size);
+        v.signature_agent = format!(r#"spare="https://other.test/{padding}", {signed}"#);
+        let verified = check_once(&v);
+        assert_eq!(verified.agent_url, original.agent_url);
+        assert_eq!(verified.covered_components, original.covered_components);
+        assert_eq!(verified.covered_bytes, original.covered_bytes);
+    }
+}
+
+#[test]
+fn an_unknown_key_spends_a_candidate_slot_but_not_a_verification_attempt() {
+    let mut v = vector("ed25519");
+    let source = Index([(agent_identifier(AGENT).unwrap(), key(&v))].into());
+    let signed = v.signature_input;
+    let unknown = signed
+        .replace("sig1", "spare")
+        .replace(&v.key_id, &URL_SAFE_NO_PAD.encode([0_u8; 32]));
+    let signature = v.signature.strip_prefix("sig1=").unwrap();
+    v.signature = format!("{}, spare={signature}", v.signature);
+    v.signature_agent = format!(r#"{}, spare="{AGENT}""#, v.signature_agent);
+    v.signature_input = format!("{unknown}, {signed}");
+
+    let one = VerifyOptions::default().max_candidates(NonZeroUsize::MIN);
+    let failure = only_failure(verify(
+        Request::new("GET", TARGET, &headers(&v)),
+        &source,
+        NOW,
+        &one,
+    ));
+    assert_eq!(failure.label, "spare");
+    assert!(matches!(failure.error, SignatureError::UnknownKey));
+    assert_eq!(check_source(&v, &source).unwrap().thumbprint, v.key_id);
+
+    v.signature_input = format!("{signed}, {unknown}");
+    assert_eq!(check_source(&v, &source).unwrap().thumbprint, v.key_id);
 }
 
 #[test]
@@ -2115,8 +2198,11 @@ fn an_origin_only_request_must_not_carry_a_path_or_query() {
 struct Index(std::collections::HashMap<String, Key>);
 
 impl KeySource for Index {
-    fn resolve(&self, agent_url: &str, _key_id: &str) -> Result<&Key, SignatureError> {
-        self.0.get(agent_url).ok_or(SignatureError::UnknownAgent)
+    fn resolve(&self, agent_url: &str, key_id: &str) -> Result<&Key, SignatureError> {
+        let key = self.0.get(agent_url).ok_or(SignatureError::UnknownAgent)?;
+        key.matches_key_id(key_id)
+            .then_some(key)
+            .ok_or(SignatureError::UnknownKey)
     }
 }
 
