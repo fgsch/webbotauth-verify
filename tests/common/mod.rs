@@ -7,9 +7,8 @@ use webbotauth_verify::{
     VerifyError, VerifyOptions, verify,
 };
 
-/// Trusts every key for any agent, as a single-agent fixture would. Returns
-/// the key whose thumbprint is `key_id`, or else the first key, which the
-/// verifier still has to find named by `key_id` (its `kid`).
+/// Trusts the same keys for every agent. Falling back to the first key
+/// lets the verifier check opaque key IDs itself.
 #[allow(dead_code)]
 pub struct Keys<'a>(pub &'a [Key]);
 
@@ -42,8 +41,6 @@ pub fn only_failure(result: Result<VerifiedSignature, VerifyError>) -> Signature
     }
 }
 
-/// Prepares an Ed25519 JWK from its `x` and `kid`, as a caller reading a
-/// directory would; `None` for another key type or an unusable key.
 pub fn jwk_key(jwk: &serde_json::Value, options: &KeyOptions) -> Option<Key> {
     if jwk["kty"] != "OKP" || jwk["crv"] != "Ed25519" {
         return None;

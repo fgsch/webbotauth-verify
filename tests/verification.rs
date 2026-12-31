@@ -1417,6 +1417,23 @@ fn candidate_eligibility_uses_the_last_parameter_value() {
 }
 
 #[test]
+fn repeated_signature_parameters_keep_their_original_positions() {
+    let mut v = vector("ed25519");
+    let keys = [key(&v)];
+    v.signature_input
+        .push_str(r#";alg="unknown";alg="ed25519""#);
+    check(&v, &keys, "GET", TARGET, NOW).unwrap();
+
+    v.signature_input.push_str(";alg=ed25519");
+    failure(&v, &keys, NOW, SignatureError::InvalidParameters);
+    v.signature_input.push_str(";tag");
+    assert!(matches!(
+        check(&v, &keys, "GET", TARGET, NOW),
+        Err(VerifyError::NoApplicableSignature)
+    ));
+}
+
+#[test]
 fn signature_input_checks_duplicates_and_syntax_past_the_candidate_limit() {
     let mut v = vector("ed25519");
     let one = VerifyOptions::default().max_candidates(NonZeroUsize::MIN);

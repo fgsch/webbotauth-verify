@@ -325,8 +325,7 @@ fn digest_dictionary_selection_authenticates_and_meters_only_selected_values() {
         );
     }
 
-    // Both endpoints are valid preferences. Changing the signed value
-    // should reach the signature check.
+    // Both endpoints are valid preferences.
     for value in ["sha-256=0", "sha-256=10"] {
         let mut changed = headers.clone();
         changed.push(("want-content-digest", value.as_bytes()));
@@ -384,7 +383,7 @@ fn rfc9651_parameters_are_valid_on_ignored_agent_members_but_not_digest_members(
         common::verify_default(request, std::slice::from_ref(&key), 150)
     };
 
-    // Exercise both small and large dictionaries without changing any signed value.
+    // Padding exercises both eager and selective dictionary parsing.
     for size in [0, 1024] {
         let padding = "x".repeat(size);
         for ext in ["@42", r#"%"text""#] {

@@ -9,6 +9,8 @@ use sfv::{
     },
 };
 
+use crate::key::SignatureAlgorithm;
+
 #[inline(never)]
 pub(super) fn selected_dictionary(
     parser: Parser<'_>,
@@ -63,7 +65,9 @@ impl<'de> EntryVisitor<'de> for SelectedEntry<'_, 'de> {
     }
 }
 
-pub(super) fn signature_input<'de>(store: impl FnOnce(InnerList)) -> impl InnerListVisitor<'de> {
+pub(super) fn signature_input<'de>(
+    store: impl FnOnce(Option<InnerList>),
+) -> impl InnerListVisitor<'de> {
     CollectSignatureInput {
         items: Vec::new(),
         store,
@@ -75,7 +79,7 @@ struct CollectSignatureInput<F> {
     store: F,
 }
 
-impl<'de, F: FnOnce(InnerList)> InnerListVisitor<'de> for CollectSignatureInput<F> {
+impl<'de, F: FnOnce(Option<InnerList>)> InnerListVisitor<'de> for CollectSignatureInput<F> {
     fn item(&mut self) -> impl ItemVisitor<'de> {
         // Keep the first non-String for its component error. sfv still validates
         // the rest of the list and visits the signature parameters in finish.
@@ -86,7 +90,76 @@ impl<'de, F: FnOnce(InnerList)> InnerListVisitor<'de> for CollectSignatureInput<
     }
 
     fn finish(self) -> impl ParameterVisitor<'de> {
-        CollectParameters::new(|params| (self.store)(InnerList::with_params(self.items, params)))
+        SignatureParameters {
+            input: self,
+            pending: Default::default(),
+            len: 0,
+            params: Parameters::new(),
+            matching_tag: false,
+            unsupported_alg: false,
+        }
+    }
+}
+
+struct SignatureParameters<'de, F> {
+    input: CollectSignatureInput<F>,
+    // Six slots cover the standard RFC 9421 parameters and bound the
+    // number of pending values even when keys repeat.
+    pending: [Option<(&'de KeyRef, BareItemFromInput<'de>)>; 6],
+    len: usize,
+    params: Parameters,
+    matching_tag: bool,
+    unsupported_alg: bool,
+}
+
+impl<F> SignatureParameters<'_, F> {
+    fn flush(&mut self, additional: usize) {
+        if self.params.is_empty() {
+            self.params.reserve_exact(self.len + additional);
+        }
+        for slot in &mut self.pending[..self.len] {
+            let (key, value) = slot.take().unwrap();
+            self.params.insert(key.to_owned(), value.into_bare_item());
+        }
+        self.len = 0;
+    }
+}
+
+impl<'de, F: FnOnce(Option<InnerList>)> ParameterVisitor<'de> for SignatureParameters<'de, F> {
+    type Out = ();
+
+    fn parameter(&mut self, key: &'de KeyRef) -> impl BareItemVisitor<'de> {
+        move |value: BareItemFromInput<'de>| {
+            // The last occurrence wins, even when it changes the value's type.
+            match key.as_str() {
+                "tag" => {
+                    self.matching_tag = value
+                        .as_string()
+                        .is_some_and(|s| s.as_str() == "web-bot-auth");
+                }
+                "alg" => {
+                    // Absent or non-String algorithms still go through candidate validation.
+                    self.unsupported_alg = value.as_string().is_some_and(|s| {
+                        SignatureAlgorithm::from_http_identifier(s.as_str()).is_none()
+                    });
+                }
+                _ => {}
+            }
+            if self.len == self.pending.len() {
+                self.flush(1);
+            }
+            self.pending[self.len] = Some((key, value));
+            self.len += 1;
+        }
+    }
+
+    fn finish(mut self) {
+        if self.matching_tag && !self.unsupported_alg {
+            self.flush(0);
+            (self.input.store)(Some(InnerList::with_params(self.input.items, self.params)));
+        } else {
+            (self.input.store)(None);
+        }
     }
 }
 
