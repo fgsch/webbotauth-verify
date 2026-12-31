@@ -9,7 +9,7 @@ use sfv::{
     visitor::{DictionaryVisitor, EntryVisitor, InnerListVisitor, ItemVisitor},
 };
 
-use crate::key::{SignatureAlgorithm, agent_identifier, is_agent_url};
+use crate::key::{agent_identifier, is_agent_url};
 use crate::{Header, Request, SignatureError, VerifyError};
 
 mod collect;
@@ -253,20 +253,6 @@ pub(crate) fn validate_headers(headers: &[Header<'_>]) -> Result<(), VerifyError
     Ok(())
 }
 
-fn is_candidate(input: &InnerList) -> bool {
-    let string_parameter = |name| {
-        input
-            .params
-            .get(name)
-            .and_then(BareItem::as_string)
-            .map(sfv::StringRef::as_str)
-    };
-    // Absent or non-String algorithms still go through candidate validation.
-    string_parameter("tag") == Some("web-bot-auth")
-        && string_parameter("alg")
-            .is_none_or(|alg| SignatureAlgorithm::from_http_identifier(alg).is_some())
-}
-
 enum Retain {
     Ignore,
     Candidate,
@@ -342,7 +328,7 @@ impl<'de> EntryVisitor<'de> for SignatureEntry<'_, 'de> {
             return None;
         }
         Some(collect::signature_input(move |input| {
-            if is_candidate(&input) {
+            if let Some(input) = input {
                 self.insert(input);
             } else {
                 self.skipped_labels.insert(self.label);

@@ -1,10 +1,8 @@
 // Copyright (c) 2026 Federico G. Schwindt
 // SPDX-License-Identifier: MIT
 
-//! The `bad_signature` cases check a well-formed signature against a different
-//! authority, measuring rejection after cryptographic verification. Other
-//! cases measure successful verification, unknown-key rejection, and the
-//! effect of covered header size with and without cryptography.
+//! The Ed25519 and ML-DSA-44 `bad_signature` cases change the authority
+//! so a well-formed signature fails at cryptographic verification.
 
 use std::hint::black_box;
 

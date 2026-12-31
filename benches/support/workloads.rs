@@ -180,15 +180,17 @@ pub(crate) fn each_case(mut visit: impl FnMut(&str, &Workload<'_>)) {
 fn input_candidates(visit: &mut Visit<'_>, signed: &SignatureFields, key: &Key) {
     let (label, signature, input, agent) = signed.candidate();
     let other = input.replace(r#"tag="web-bot-auth""#, r#"tag="other""#);
-    for (name, leading, ignored) in [
-        ("capped", false, input),
-        ("other_tag", true, other.as_str()),
+    for (name, leading, ignored, count) in [
+        ("capped", false, input, 160),
+        ("other_tag", true, other.as_str(), 1),
+        ("other_tag", true, other.as_str(), 8),
+        ("other_tag", true, other.as_str(), 160),
     ] {
         let mut fields = SignatureFields::default();
         if !leading {
             fields.push(label, signature, input, Some(agent));
         }
-        for index in 0..160 {
+        for index in 0..count {
             fields.push(&format!("extra{index}"), ":AA==:", ignored, None);
         }
         if leading {
@@ -197,7 +199,12 @@ fn input_candidates(visit: &mut Visit<'_>, signed: &SignatureFields, key: &Key) 
         let headers = fields.headers(&[]);
         let mut workload = Workload::appendix(&headers, Some(key));
         workload.options = workload.options.max_candidates(NonZeroUsize::MIN);
-        valid(visit, &format!("signature_input/{name}/160"), workload, 2);
+        valid(
+            visit,
+            &format!("signature_input/{name}/{count}"),
+            workload,
+            2,
+        );
     }
 }
 
