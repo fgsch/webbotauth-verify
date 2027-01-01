@@ -79,11 +79,12 @@ impl Component<'_> {
 }
 
 const MAX_LINEAR_COMPONENTS: usize = 8;
+const MAX_INITIAL_COMPONENT_CAPACITY: usize = 128;
 
 pub(crate) fn components(input: &InnerList) -> Result<Vec<Component<'_>>, SignatureError> {
     let count = input.items.len();
     let mut components: Vec<Component<'_>> = Vec::with_capacity(count.min(MAX_LINEAR_COMPONENTS));
-    let mut seen = (count > MAX_LINEAR_COMPONENTS).then(HashSet::new);
+    let mut seen = None;
     for item in &input.items {
         let name = item
             .bare_item
@@ -139,11 +140,21 @@ pub(crate) fn components(input: &InnerList) -> Result<Vec<Component<'_>>, Signat
             }
         }
         let identifier = (component.name, component.selector);
-        let duplicate = match &mut seen {
-            Some(seen) => !seen.insert(identifier),
-            None => components
+        let duplicate = if components.len() < MAX_LINEAR_COMPONENTS {
+            components
                 .iter()
-                .any(|previous| (previous.name, previous.selector) == identifier),
+                .any(|previous| (previous.name, previous.selector) == identifier)
+        } else {
+            // Index the accepted prefix once. Bound the reservation, not the
+            // list length: longer lists grow normally beyond this capacity.
+            let seen = seen.get_or_insert_with(|| {
+                let capacity = count.min(MAX_INITIAL_COMPONENT_CAPACITY);
+                components.reserve_exact(capacity - components.len());
+                let mut seen = HashSet::with_capacity(capacity);
+                seen.extend(components.iter().map(|c| (c.name, c.selector)));
+                seen
+            });
+            !seen.insert(identifier)
         };
         if duplicate {
             return Err(component.error("duplicate component identifier"));

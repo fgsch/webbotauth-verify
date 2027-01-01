@@ -214,7 +214,7 @@ fn input_candidates(visit: &mut Visit<'_>, signed: &SignatureFields, key: &Key) 
 }
 
 fn component_lists(visit: &mut Visit<'_>, signed: &SignatureFields) {
-    for count in [2, 8, 9, 64] {
+    for count in [2, 8, 9, 16, 32, 64, 65, 128, 129, 256] {
         let mut components = String::new();
         for index in 2..count {
             write!(components, " \"x-aux-{index:02}\"").unwrap();
@@ -250,18 +250,33 @@ fn component_lists(visit: &mut Visit<'_>, signed: &SignatureFields) {
         });
         visit(&format!("components/{case}/{count}"), &workload);
     };
-    for count in [16, 4096] {
+    let (head, tail) = covered.split_once(' ').unwrap();
+    for count in [16, 64, 65, 128, 4096] {
         let input = format!("({}0);{params}", "0 ".repeat(count - 1));
         rejected("invalid_first", count, &input, "0");
 
-        // Unlike a non-String, an unsupported String leaves the full list intact.
-        let first = r#""@unknown""#;
-        let mut input = format!("({first} {covered}");
+        // Unsupported Strings leave the list intact. Reject before and after
+        // duplicate detection switches from a linear scan to a hash set.
+        let unknown = r#""@unknown""#;
+        let mut suffix = String::new();
         for index in 3..count {
-            write!(input, " \"x-aux-{index}\"").unwrap();
+            write!(suffix, " \"x-aux-{index}\"").unwrap();
         }
-        write!(input, ");{params}").unwrap();
-        rejected("unsupported_first", count, &input, first);
+        write!(suffix, ");{params}").unwrap();
+        let first = format!("({unknown} {covered}{suffix}");
+        rejected("unsupported_first", count, &first, unknown);
+        let second = format!("({head} {unknown} {tail}{suffix}");
+        rejected("unsupported_second", count, &second, unknown);
+        let mut tenth = format!("({covered}");
+        for index in 3..=count {
+            if index == 10 {
+                write!(tenth, " {unknown}").unwrap();
+            } else {
+                write!(tenth, " \"x-aux-{index}\"").unwrap();
+            }
+        }
+        write!(tenth, ");{params}").unwrap();
+        rejected("unsupported_tenth", count, &tenth, unknown);
     }
 }
 
