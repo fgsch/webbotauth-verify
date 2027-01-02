@@ -1,6 +1,6 @@
 [package]
 name = "webbotauth-verify"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.95"
 description = "Offline verification of Web Bot Auth signatures on HTTP requests using Ed25519 and optional ML-DSA-44"
